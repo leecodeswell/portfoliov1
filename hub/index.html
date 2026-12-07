@@ -13,7 +13,7 @@
 <link rel="icon" href="/book-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="/book-180.png">
 <style>
-/* Layout: one fixed screen. Layers: lighting < grid canvas < particle canvas < headline < grain < nav/footer */
+/* Layout: the hero is one fixed screen; the page's sections (.below) scroll up over it. Layers: lighting < grid canvas < particle canvas < headline < grain < nav/footer */
 :root{
   --ink:#050506; --spot:#24252b; --chrome-hi:#ffffff; --chrome-mid:#d9dade; --chrome-lo:#6b6d75;
   --fg:#e7e8ec; --muted:#8c8e96;
@@ -22,7 +22,9 @@
   --wdth:112; --spot-y:30%;
   color-scheme:dark;
 }
-html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none}
+html,body{margin:0;overscroll-behavior-x:none}
+html{scroll-behavior:smooth}
+body{min-height:100%}
 body{background:var(--ink);color:var(--fg);font-family:var(--display);-webkit-font-smoothing:antialiased}
 .light{position:fixed;left:0;top:0;width:80vw;height:92vh;background:radial-gradient(ellipse 50% 50% at 50% 50%,var(--spot) 0%,rgba(18,18,22,.55) 48%,transparent 78%);opacity:0;pointer-events:none}
 .vig{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse 85% 80% at 50% 45%,transparent 55%,rgba(0,0,0,.7) 100%);opacity:.001;will-change:opacity;transition:opacity 1.4s ease}
@@ -54,7 +56,8 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 @keyframes grain{0%{transform:translate(0,0)}20%{transform:translate(-3%,2%)}40%{transform:translate(2%,-3%)}60%{transform:translate(-2%,-1%)}80%{transform:translate(3%,3%)}100%{transform:translate(0,0)}}
 nav{position:fixed;top:0;left:0;right:0;display:flex;align-items:center;justify-content:space-between;gap:16px;
   padding-top:calc(18px + env(safe-area-inset-top,0px));padding-bottom:18px;padding-left:max(24px,env(safe-area-inset-left,0px));padding-right:max(24px,env(safe-area-inset-right,0px));
-  opacity:0;transform:translateY(-6px);transition:opacity .7s ease,transform .7s ease}
+  z-index:25;opacity:0;transform:translateY(-6px);transition:opacity .7s ease,transform .7s ease,background .35s ease}
+body.scrolled nav{background:rgba(5,5,6,.86);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
 .brand{font-weight:400;font-size:13px;letter-spacing:.02em;color:var(--fg);text-decoration:none;white-space:nowrap}
 nav ul{display:flex;gap:clamp(14px,2.6vw,36px);list-style:none;margin:0;padding:0}
 nav a.link{font:400 11px/1 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--muted);text-decoration:none;padding:6px 0;position:relative;transition:color .25s}
@@ -136,12 +139,17 @@ body.ready .skip{opacity:0;pointer-events:none}
    The icons and their words are drawn as dots on #fx (like the portrait); each .door is the invisible
    link over its icon, sized and placed by placeDoors() */
 #fx{z-index:4;pointer-events:none}
-.door{position:fixed;left:0;top:0;z-index:5;width:var(--dw,160px);height:var(--dh,120px);transform:translate(var(--dx,0px),var(--dy,0px)) translate(-50%,-50%);
-  text-decoration:none;border-radius:6px;pointer-events:none;cursor:pointer}
+.door{position:fixed;left:0;top:0;z-index:5;transform:translate(var(--dx,0px),var(--dy,0px)) translate(-50%,-50%);
+  font:400 11px/1 var(--mono);letter-spacing:.16em;text-transform:uppercase;white-space:nowrap;text-decoration:none;color:var(--fg);
+  padding:14px 20px;border:1px solid rgba(244,244,242,.38);border-radius:2px;background:rgba(5,5,6,.72);
+  opacity:0;pointer-events:none;cursor:pointer;transition:opacity .7s ease .3s,background .25s,color .25s,border-color .25s}
+.door:hover,.door:focus-visible{border-color:var(--fg);background:rgba(20,20,24,.9)}
+.door.main{color:#050506;background:var(--fg);border-color:var(--fg)}
+.door.main:hover,.door.main:focus-visible{background:#fff;color:#000}
+body.ready .door{opacity:1}
+#fx{display:none}
 body.ready .door{pointer-events:auto}
-.door-label{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 body.on-me{cursor:pointer}
-.door:focus-visible{outline:1px solid rgba(244,244,242,.5);outline-offset:6px}
 @media (max-width:640px){
   :root{--wdth:96}
   .brand{font-size:11px}
@@ -149,6 +157,7 @@ body.on-me{cursor:pointer}
   nav ul{gap:12px}
   nav a.link{font-size:9.5px;letter-spacing:.1em}
   nav a.link.cta{padding:8px 10px;white-space:nowrap}
+  .door{font-size:9.5px;letter-spacing:.12em;padding:12px 13px}
   /* the tagline wraps instead of running off the sides */
   .tag{white-space:normal;width:calc(100vw - 32px);max-width:420px;box-sizing:border-box;text-align:center;font-size:9.5px;letter-spacing:.12em;text-wrap:balance}
 }
@@ -160,6 +169,44 @@ body.on-me{cursor:pointer}
   .foot{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));font-size:9px}
 }
 @media (max-width:380px){nav ul{gap:9px} nav a.link{font-size:8.5px;letter-spacing:.06em}}
+/* ---------- sections below the hero ---------- */
+.below{position:relative;z-index:20;margin-top:100vh;margin-top:100svh;background:var(--ink);border-top:1px solid rgba(244,244,242,.1);box-shadow:0 -30px 60px rgba(0,0,0,.6)}
+.sec{box-sizing:border-box;max-width:1240px;margin:0 auto;padding:clamp(64px,10vh,120px) max(24px,env(safe-area-inset-right,0px)) clamp(48px,8vh,96px) max(24px,env(safe-area-inset-left,0px))}
+.sec+.sec{border-top:1px solid rgba(244,244,242,.08)}
+.sh{margin:0 0 12px;font-weight:400;font-size:clamp(28px,4.4vw,52px);line-height:1.08;letter-spacing:.01em;text-wrap:balance;
+  background:linear-gradient(180deg,#fff 0%,#d9dade 40%,#9a9ca3 80%,#8f9198 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.sp{margin:0 0 28px;max-width:62ch;font:400 15px/1.65 var(--display);color:#c3c5cc}
+.btn{display:inline-block;font:400 11px/1 var(--mono);letter-spacing:.16em;text-transform:uppercase;text-decoration:none;color:#050506;background:var(--fg);border:1px solid var(--fg);border-radius:2px;padding:15px 22px;cursor:pointer;transition:background .25s}
+.btn:hover,.btn:focus-visible{background:#fff}
+.deskcard{position:relative;display:block;overflow:hidden;border:1px solid rgba(244,244,242,.12);border-radius:3px;background:#09090b;text-decoration:none;color:var(--fg)}
+.deskcard img{display:block;width:100%;height:auto;transition:transform 1.2s cubic-bezier(.2,.8,.2,1)}
+.deskcard:hover img,.deskcard:focus-visible img{transform:scale(1.025)}
+.deskcard .go{position:absolute;left:50%;bottom:clamp(14px,4%,34px);transform:translateX(-50%);white-space:nowrap}
+.sites{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(16px,2.4vw,30px);margin-top:clamp(40px,6vh,72px)}
+.sites-h{margin:clamp(40px,6vh,72px) 0 0}
+.sites-h+.sites{margin-top:18px}
+.site{display:grid;gap:12px;text-decoration:none;color:var(--fg);min-width:0}
+.site .shot{overflow:hidden;border:1px solid rgba(244,244,242,.12);border-radius:3px;background:#09090b;aspect-ratio:1280/757}
+.site img{display:block;width:100%;height:100%;object-fit:cover;transition:transform 1s cubic-bezier(.2,.8,.2,1)}
+.site:hover img,.site:focus-visible img{transform:scale(1.03)}
+.site .nm{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:6px 16px;font:400 18px/1.2 var(--display);letter-spacing:.02em}
+.site .visit{font:400 10px/1 var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--fg);border-bottom:1px solid rgba(244,244,242,.3);padding-bottom:4px}
+.site:hover .visit,.site:focus-visible .visit{border-color:var(--fg)}
+.site .ds{margin:0;font:400 10px/1.5 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.svcs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;margin:8px 0 34px;border-top:1px solid rgba(244,244,242,.12)}
+.svc{display:block;padding:24px 22px 26px 0;text-decoration:none;color:var(--fg);border-bottom:1px solid rgba(244,244,242,.12)}
+.svc+.svc{padding-left:22px;border-left:1px solid rgba(244,244,242,.12)}
+.svc h3{margin:0 0 10px;font:400 19px/1.2 var(--display);letter-spacing:.02em}
+.svc p{margin:0 0 12px;font:400 14px/1.6 var(--display);color:#c3c5cc}
+.svc .for{margin:0;font:400 9.5px/1.5 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.svc:hover h3,.svc:focus-visible h3{color:#fff}
+.endfoot{max-width:1240px;margin:0 auto;padding:22px max(24px,env(safe-area-inset-right,0px)) calc(26px + env(safe-area-inset-bottom,0px)) max(24px,env(safe-area-inset-left,0px));display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px 20px;
+  font:400 10px/1.4 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:#6a6c74;border-top:1px solid rgba(244,244,242,.08)}
+.endfoot a{color:#8c8e96;text-decoration:none}.endfoot a:hover{color:var(--fg)}
+@media (max-width:900px){.svcs{grid-template-columns:1fr 1fr}.svc:nth-child(odd){padding-left:0;border-left:0}}
+@media (max-width:640px){.sites{grid-template-columns:1fr}.svcs{grid-template-columns:1fr}.svc,.svc+.svc{padding-left:0;border-left:0}
+  .sec{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+  .deskcard .go{position:static;transform:none;display:block;text-align:center;border-radius:0}}
 </style>
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Lee Thompson">
@@ -185,8 +232,8 @@ body.on-me{cursor:pointer}
   <div class="tag" id="tag">Web Design · Custom Software · Full Stack Development</div>
 </div>
 <canvas id="fx" aria-hidden="true"></canvas>
-<a class="door" id="doorS" href="/services/" aria-label="Services"><span class="door-label">Services</span></a>
-<a class="door" id="doorD" href="/desk/" aria-label="Designs: open my portfolio desk"><span class="door-label">Designs</span></a>
+<a class="door" id="doorS" href="/services/">Services</a>
+<a class="door main" id="doorD" href="/desk/">Open the portfolio</a>
 <div class="grain" id="grain"></div>
 <h1 style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Lee Thompson — Web Design Development</h1>
 <nav aria-label="Primary">
@@ -205,27 +252,9 @@ body.on-me{cursor:pointer}
         <span class="peek-title">See my desk</span>
       </div>
     </li>
-    <li><a class="link" href="#about">About</a></li>
     <li><a class="link cta" href="#contact">Get in touch</a></li>
   </ul>
 </nav>
-<div class="sheet" id="about" role="dialog" aria-modal="true" aria-labelledby="about-h">
-  <div class="panel">
-    <button class="x" type="button" data-close aria-label="Close">×</button>
-    <p class="eyebrow">About</p>
-    <h2 class="ph" id="about-h">Lee Thompson</h2>
-    <p class="role">Founder · Ares Web Services</p>
-    <p class="body">I'm an engineering student at Embry-Riddle Aeronautical University who builds websites and custom software for small to medium businesses. Ares Web Services designs sites around a business's own look and story, and engineers the custom software and full stack applications that help them grow.</p>
-    <p class="body">You talk to the person writing the code. Every project is scoped clearly and priced up front.</p>
-    <div class="mission"><p class="eyebrow">Mission</p><p>Giving businesses the design and software they need to grow.</p></div>
-    <div class="row-links">
-      <a href="/desk/">See my desk</a>
-      <a href="/services/">Services</a>
-      <button type="button" data-open="contact">Get in touch</button>
-    </div>
-  </div>
-</div>
-
 <div class="sheet" id="contact" role="dialog" aria-modal="true" aria-labelledby="contact-h">
   <div class="panel">
     <button class="x" type="button" data-close aria-label="Close">×</button>
@@ -254,8 +283,63 @@ body.on-me{cursor:pointer}
     </form>
   </div>
 </div>
-<div class="foot"><span>© 2026 Lee Thompson</span><span>Scroll to disturb</span></div>
+<div class="foot"><span>© 2026 Lee Thompson</span><span>Scroll for the work</span></div>
 <button class="skip" id="skip" type="button">Skip intro</button>
+
+<main class="below" id="below">
+  <section class="sec" id="work" aria-labelledby="work-h">
+    <p class="eyebrow">Designs</p>
+    <h2 class="sh" id="work-h">The portfolio</h2>
+    <p class="sp">A book on a desk that you open and page through. Its pages show the projects exactly as their sites render.</p>
+    <a class="deskcard" href="/desk/">
+      <img src="/work/desk.webp" alt="A closed book titled Ares by Lee Thompson on a dark wooden desk, beside a contact card, a pile of books and a notepad" width="2400" height="1350" loading="lazy" decoding="async">
+      <span class="btn go">See my desk</span>
+    </a>
+    <p class="eyebrow sites-h">The live sites</p>
+    <div class="sites">
+      <a class="site" href="https://leecodeswell.github.io/cologne/" target="_blank" rel="noopener">
+        <span class="shot"><img src="/work/cologne-relief.webp" alt="The Lorem Ipsum fragrance site" width="1280" height="757" loading="lazy" decoding="async"></span>
+        <span class="nm">Lorem Ipsum <span class="visit">Visit site</span></span>
+        <p class="ds">Fragrance · Interactive bas-relief</p>
+      </a>
+      <a class="site" href="https://leecodeswell.github.io/Ares/" target="_blank" rel="noopener">
+        <span class="shot"><img src="/work/ares-intro.webp" alt="The Ares studio site" width="1280" height="757" loading="lazy" decoding="async"></span>
+        <span class="nm">Ares <span class="visit">Visit site</span></span>
+        <p class="ds">Studio · Intro &amp; journey</p>
+      </a>
+      <a class="site" href="https://leecodeswell.github.io/LuxuryCar/" target="_blank" rel="noopener">
+        <span class="shot"><img src="/work/aurel-studio.webp" alt="The AUREL live 3D automotive study" width="1280" height="757" loading="lazy" decoding="async"></span>
+        <span class="nm">AUREL <span class="visit">Visit site</span></span>
+        <p class="ds">Automotive · Real-time 3D</p>
+      </a>
+      <a class="site" href="https://leecodeswell.github.io/3Dexample/" target="_blank" rel="noopener">
+        <span class="shot"><img src="/work/aeternum-explode.webp" alt="The AETERNUM interactive watch showcase" width="1280" height="757" loading="lazy" decoding="async"></span>
+        <span class="nm">AETERNUM <span class="visit">Visit site</span></span>
+        <p class="ds">Horology · Real-time 3D</p>
+      </a>
+    </div>
+  </section>
+
+  <section class="sec" id="services" aria-labelledby="services-h">
+    <p class="eyebrow">Services</p>
+    <h2 class="sh" id="services-h">Four ways I can help your business.</h2>
+    <div class="svcs">
+      <a class="svc" href="/services/#web-design"><h3>Website Design</h3><p>A site built from scratch around your business.</p><p class="for">Business sites, booking, menus, galleries</p></a>
+      <a class="svc" href="/services/#custom-software"><h3>Custom Software</h3><p>Software that takes over the work your team still does by hand.</p><p class="for">Calculators, reports, trackers, portals</p></a>
+      <a class="svc" href="/services/#applications"><h3>Applications</h3><p>Ready-to-use apps, or one built around your process.</p><p class="for">Scheduling, work orders, quoting</p></a>
+      <a class="svc" href="/services/#partnership"><h3>Ongoing Partnership</h3><p>A developer on call to keep your site and systems improving.</p><p class="for">Growing teams, changing needs</p></a>
+    </div>
+    <a class="btn" href="/services/">All services</a>
+  </section>
+
+  <section class="sec" id="start" aria-labelledby="start-h">
+    <p class="eyebrow">Contact</p>
+    <h2 class="sh" id="start-h">Start a project</h2>
+    <p class="sp">Tell me what you have in mind. Your message goes straight to my inbox and I reply by email.</p>
+    <button class="btn" type="button" data-open="contact">Get in touch</button>
+  </section>
+  <div class="endfoot"><span>© 2026 Lee Thompson</span><span><a href="/services/privacy.html">Privacy</a> · <a href="/services/terms.html">Terms</a></span></div>
+</main>
 
 <script>
 (()=>{
@@ -363,7 +447,8 @@ function buildParticles(arrived){
 /* ================= interaction ================= */
 let energy=0,swirl=1,ready=false;
 function disturb(d){if(!ready||RM)return;energy=Math.min(1.6,energy+Math.abs(d)*.0016);if(d)swirl=Math.sign(d);}
-addEventListener("wheel",e=>{if(openSheet)return;e.preventDefault();disturb(e.deltaY*(e.deltaMode?30:1));},{passive:false});
+addEventListener("wheel",e=>{if(openSheet)return;disturb(e.deltaY*(e.deltaMode?30:1));},{passive:true});
+addEventListener("scroll",()=>{document.body.classList.toggle("scrolled",scrollY>innerHeight*.5);},{passive:true});
 let ty=null;
 addEventListener("touchstart",e=>{ty=openSheet?null:e.touches[0].clientY;},{passive:true});
 addEventListener("touchmove",e=>{if(ty==null)return;const y=e.touches[0].clientY;disturb((ty-y)*2.2);ty=y;},{passive:true});
@@ -560,7 +645,7 @@ function onMe(x,y){if(!img||!ready||openSheet)return false;
   if(!hitMask){const o=document.createElement("canvas");o.width=192;o.height=108;const c=o.getContext("2d",{willReadFrequently:true});c.drawImage(img,0,0,192,108);hitMask=c.getImageData(0,0,192,108).data;}
   const u=(x-box.x)/box.w,v=(y-box.y)/box.h;if(u<0||u>=1||v<0||v>=1)return false;
   return hitMask[((v*108|0)*192+(u*192|0))*4+3]>128;}
-const free=t=>!t.closest("a,button,input,select,textarea,label,nav,.sheet,.door");
+const free=t=>!t.closest("a,button,input,select,textarea,label,nav,.sheet,.door,.below");
 addEventListener("pointermove",e=>{document.body.classList.toggle("on-me",free(e.target)&&onMe(e.clientX,e.clientY));},{passive:true});
 addEventListener("click",e=>{if(free(e.target)&&onMe(e.clientX,e.clientY))openPanel("contact");});
 function openPanel(id){const s=$(id);if(!s)return;if(openSheet&&openSheet!==s)openSheet.classList.remove("open");
@@ -617,6 +702,7 @@ if(location.hash==="#about"||location.hash==="#contact")setTimeout(()=>openPanel
     for(let y=0;y<o.height;y+=step)for(let x=0;x<o.width;x+=step){const k=(Math.round(y)*o.width+Math.round(x))*4;if(d[k+3]>110)pts.push(x+(Math.random()-.5)*.8,y+(Math.random()-.5)*.8,d[k+3]/255);}
     return pts;}
   function build(){
+    return; /* the icons are retired: the doors are plain word buttons now */
     if(!doorGeo)return;const G=doorGeo;DPRf=Math.min(devicePixelRatio||1,2);
     cv.width=Math.round(W*DPRf);cv.height=Math.round(H*DPRf);groups.length=0;
     const step=G.tall?1.6:1.8;
