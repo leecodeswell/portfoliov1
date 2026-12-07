@@ -1,6 +1,14 @@
-# ares — interactive portfolio
+# ares — ares-web.com
 
-A book on a desk that you open and page through, live at **https://ares-web.com/desk/**. The desk, mug,
+Lee Thompson's site, live at **https://ares-web.com/**:
+
+- `/` is the home page: a particle portrait, then the portfolio, the live sites, services and contact.
+- `/desk/` is the interactive portfolio, a book on a desk that you open and page through.
+- `/services/` is the services site and its two apps.
+
+## The desk
+
+The desk, mug,
 notepad and pencil are rendered in Blender (Cycles) and baked into textures; the book and the pile of
 books beside it are live WebGL (React Three Fiber), and the pages show the projects exactly as their
 sites render — unlit, ungraded.
@@ -30,9 +38,11 @@ production build.
 | `src/ShelfPanel.tsx` | The pile's books when opened: links, privacy policy |
 | `public/pages/` | Captured page stills (3840×2270) and motion clips |
 | `public/live/cologne/` | The live cologne hero, with its libraries vendored in `vendor/` (no CDN) |
-| `capture/` | Playwright scripts that capture pages from the live sites (`node capture/capture.mjs`) |
+| `capture/` | Playwright scripts that capture pages from the live sites (`node capture/capture.mjs`) and the desk still on the home page (`node capture/deskstill.mjs`) |
 | `blender/scripts/` | Scene build, preview renders, light bake + glTF export, cover textures |
 | `scripts/deploy.mjs` | `npm run deploy`: builds and publishes to the `gh-pages` branch |
+| `hub/` | Everything served outside `/desk/`, plain HTML with no build step: the home page (`index.html`, `portrait.png`, `work/`), `services/`, `welcome/` |
+| `onboarding/` | Client document templates (not deployed) |
 
 The live cologne page is a trimmed copy of the cologne site's hero in `public/live/cologne`, so it is
 same-origin everywhere and loads fast; its libraries are served from the site itself, pinned, rather
@@ -44,6 +54,5 @@ than from a CDN. Every other page is a capture (`capture/`). The AUREL pages are
 `npm run deploy` builds the desk and force-pushes the whole site to the `gh-pages` branch, which
 GitHub Pages serves at ares-web.com (`hub/CNAME`):
 
-- `/` is the hub page, Lee Thompson's landing page linking to the other sites (`hub/index.html` and
-  `hub/portrait.png`, plain HTML with no build step).
-- `/desk/` is this desk portfolio (production builds use the `/desk/` base; the dev server stays at `/`).
+- `/` and everything else outside `/desk/` is `hub/`, copied as it is.
+- `/desk/` is the desk portfolio (production builds use the `/desk/` base; the dev server stays at `/`).

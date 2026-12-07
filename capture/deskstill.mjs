@@ -1,5 +1,5 @@
-// Captures a still of the closed book on the desk for the hub page's Work section:
-//   node capture/deskstill.mjs [url]   ->  hub/work/desk.png
+// Captures a still of the closed book on the desk for the home page's portfolio section:
+//   node capture/deskstill.mjs [url]   ->  hub/work/desk.png  (convert to hub/work/desk.webp)
 import { chromium } from 'playwright'
 
 const url = process.argv[2] || 'https://ares-web.com/desk/'
