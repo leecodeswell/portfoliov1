@@ -135,20 +135,6 @@ body.ready nav{opacity:1;transform:none}
 body.ready .foot{opacity:1}
 .skip{position:fixed;right:max(20px,env(safe-area-inset-right,0px));bottom:calc(16px + env(safe-area-inset-bottom,0px));font:400 10px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:#5d5f67;background:none;border:0;padding:8px;cursor:pointer;transition:opacity .3s}
 body.ready .skip{opacity:0;pointer-events:none}
-/* ---------- Services / Designs: particle icons either side of the head ----------
-   The icons and their words are drawn as dots on #fx (like the portrait); each .door is the invisible
-   link over its icon, sized and placed by placeDoors() */
-#fx{z-index:4;pointer-events:none}
-.door{position:fixed;left:0;top:0;z-index:5;transform:translate(var(--dx,0px),var(--dy,0px)) translate(-50%,-50%);
-  font:400 11px/1 var(--mono);letter-spacing:.16em;text-transform:uppercase;white-space:nowrap;text-decoration:none;color:var(--fg);
-  padding:14px 20px;border:1px solid rgba(244,244,242,.38);border-radius:2px;background:rgba(5,5,6,.72);
-  opacity:0;pointer-events:none;cursor:pointer;transition:opacity .7s ease .3s,background .25s,color .25s,border-color .25s}
-.door:hover,.door:focus-visible{border-color:var(--fg);background:rgba(20,20,24,.9)}
-.door.main{color:#050506;background:var(--fg);border-color:var(--fg)}
-.door.main:hover,.door.main:focus-visible{background:#fff;color:#000}
-body.ready .door{opacity:1}
-#fx{display:none}
-body.ready .door{pointer-events:auto}
 body.on-me{cursor:pointer}
 @media (max-width:640px){
   :root{--wdth:96}
@@ -157,7 +143,6 @@ body.on-me{cursor:pointer}
   nav ul{gap:12px}
   nav a.link{font-size:9.5px;letter-spacing:.1em}
   nav a.link.cta{padding:8px 10px;white-space:nowrap}
-  .door{font-size:9.5px;letter-spacing:.12em;padding:12px 13px}
   /* the tagline wraps instead of running off the sides */
   .tag{white-space:normal;width:calc(100vw - 32px);max-width:420px;box-sizing:border-box;text-align:center;font-size:9.5px;letter-spacing:.12em;text-wrap:balance}
 }
@@ -231,9 +216,6 @@ body.on-me{cursor:pointer}
   <div class="slash" id="slash">/</div>
   <div class="tag" id="tag">Web Design · Custom Software · Full Stack Development</div>
 </div>
-<canvas id="fx" aria-hidden="true"></canvas>
-<a class="door" id="doorS" href="/services/">Services</a>
-<a class="door main" id="doorD" href="/desk/">Open the portfolio</a>
 <div class="grain" id="grain"></div>
 <h1 style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Lee Thompson — Web Design Development</h1>
 <nav aria-label="Primary">
@@ -404,8 +386,9 @@ function layout(){
   // the whole photo, shoulders included (it spans the full frame width). Phones are too narrow for that
   // without shrinking the face to a thumbnail, so portrait screens keep the head large and crop the shoulder tips.
   const top=Math.max(70,H*.08),hv=(H-top)/(1-.037),tall=H>W*1.02;
-  // tall screens keep the top 42% (and at least 370px) clear for the headline and icons (tablets would otherwise crowd them)
-  const h=Math.min(hv,(tall?W*1.75:W)/PA,tall?(H-Math.max(H*.42,370))/(1-.037):1e9),w=h*PA;
+  // tall screens keep the top 30% (and at least 250px) clear for the headline and tagline
+  // between widescreen and square the head is allowed to grow and its shoulders to run off the sides, so it keeps filling the height
+  const h=Math.min(hv,(tall?W*2.15:W*Math.min(2.15,Math.max(1,1+(H/W-.62)*2.2)))/PA,tall?(H-Math.max(H*.3,250))/(1-.037):1e9),w=h*PA;
   box={w,h,x:tall?W/2-.489*w:(W-w)/2,y:H-h};
   document.documentElement.style.setProperty("--spot-y",((box.y+box.h*.26)/H*100).toFixed(1)+"%");
 }
@@ -445,15 +428,14 @@ function buildParticles(arrived){
 }
 
 /* ================= interaction ================= */
-let energy=0,swirl=1,ready=false;
-function disturb(d){if(!ready||RM)return;energy=Math.min(1.6,energy+Math.abs(d)*.0016);if(d)swirl=Math.sign(d);}
-addEventListener("wheel",e=>{if(openSheet)return;disturb(e.deltaY*(e.deltaMode?30:1));},{passive:true});
+let energy=0,swirl=1,ready=false;   // energy stays 0: the scroll distortion is retired (the maths is kept for the intro's resting state)
 addEventListener("scroll",()=>{document.body.classList.toggle("scrolled",scrollY>innerHeight*.5);},{passive:true});
-let ty=null;
-addEventListener("touchstart",e=>{ty=openSheet?null:e.touches[0].clientY;},{passive:true});
-addEventListener("touchmove",e=>{if(ty==null)return;const y=e.touches[0].clientY;disturb((ty-y)*2.2);ty=y;},{passive:true});
-addEventListener("touchend",()=>{ty=null;});
-addEventListener("keydown",e=>{if(openSheet)return;if(["ArrowDown","ArrowUp","PageDown","PageUp"," "].includes(e.key))disturb(e.key==="ArrowUp"||e.key==="PageUp"?-260:260);});
+// the cursor: dots within reach lean away from it while it moves, and settle back when it rests
+let cmx=-1e4,cmy=-1e4,cmove=0;
+const FINE=matchMedia("(hover:hover) and (pointer:fine)").matches;
+if(FINE&&!RM)addEventListener("pointermove",e=>{if(e.pointerType==="touch"||!ready||scrollY>H*.9)return;
+  if(cmx>-1e3)cmove=Math.min(1,cmove+Math.hypot(e.clientX-cmx,e.clientY-cmy)*.012);cmx=e.clientX;cmy=e.clientY;},{passive:true});
+document.addEventListener("pointerleave",()=>{cmx=cmy=-1e4;});
 
 /* ================= render loop ================= */
 let gridAlpha=0,gridZ=0,last=performance.now(),running=true;
@@ -476,7 +458,8 @@ let sBase=-1,sT=0,sLast=0;
 function drawDots(t){
   if(!buf||swarmT0<0)return;
   const e=energy;
-  if(still&&e<=.002)return;
+  const cm=cmove,CR=Math.max(70,Math.min(W,H)*.12),CR2=CR*CR,mx=cmx,my=cmy;
+  if(still&&e<=.002&&cm<=.01)return;
   // the swarm runs on its own clock, capped at 50 ms a frame, so a stalled or hidden start can't skip it
   if(swarmT0!==sBase){sBase=swarmT0;sT=0;sLast=t;}
   sT+=Math.max(0,Math.min(t-sLast,50))/1000;sLast=t;
@@ -506,6 +489,8 @@ function drawDots(t){
       if(e>.002){const ddx=hx-cx,ddy=hy-cy,c2=COS[RB[i]],s2=SIN[RB[i]],sc=1+e*(.2+RND[i]*.9);
         hx=cx+(ddx*c2-ddy*s2)*sc;hy=cy+(ddx*s2+ddy*c2)*sc-e*RND[i]*H*.18;}
       let vx=VX[i]+(hx-X[i])*.075,vy=VY[i]+(hy-Y[i])*.075;
+      if(cm>.01){const qx=X[i]-mx,qy=Y[i]-my,q2=qx*qx+qy*qy;
+        if(q2<CR2){const f=1-q2/CR2,k=f*f*cm*(.3+RND[i]*.4)/(Math.sqrt(q2)+8);vx+=qx*k;vy+=qy*k;}}
       vx*=.8;vy*=.8;VX[i]=vx;VY[i]=vy;x=X[i]+=vx;y=Y[i]+=vy;
       const sp2=vx*vx+vy*vy;if(sp2>vmax)vmax=sp2;
       ix=Math.round(x);iy=Math.round(y);sz=S;
@@ -529,7 +514,7 @@ function frame(t){
   if(!running)return;
   const dt=Math.min(50,t-last);last=t;
   drawGrid(dt);drawDots(t);
-  energy*=.955;if(energy<.001)energy=0;
+  cmove*=.9;if(cmove<.005)cmove=0;
   if(ready){const target=energy*Math.min(W*.025,44);if(Math.abs(target-sp)>.05||sp!==0){sp+=(target-sp)*.18;if(Math.abs(sp)<.05)sp=0;rowServ.style.setProperty("--sp",sp.toFixed(2)+"px");
     slashAt(sv.gx,0,sp/44*25*swirl,servSize*REST);}}
   requestAnimationFrame(frame);
@@ -595,36 +580,11 @@ const lightY=()=>((box.y+box.h*.28)/H*100);
 let lightP=null;
 function liftLight(){if(!lightP){const ly=lightY(),hy=finalY/H*100;lightP=tween(1600,eout,p=>setLight(.9+.1*p,hy+(ly-hy)*p,30+(40-30)*p,26+(46-26)*p));}return lightP;}
 function placeHeadline(){
-  // phones/tall screens: centre the headline (+ tagline) in the open space between the nav and the top of the hair
-  // phones/tall screens: headline (+ tagline), then the Services / Designs icons, then the bust, top to
-  // bottom, with even gaps from the nav down to the top of the hair
+  // phones/tall screens: the headline (+ tagline) is centred in the open space between the nav and the top of the hair
   if(H>W*1.02){const navB=Math.max(64,H*.075),hair=box.y+box.h*.037,blockH=servSize*.85+Math.max(servSize*.85,tag.offsetHeight+8)+16;
-    const m=tallDoorMetrics(),gap=Math.max(12,(hair-navB-blockH-m.h)/3);
-    finalY=Math.round(navB+gap+servSize*.5);tallDoorY=navB+gap+blockH+gap+m.h/2;}
-  else finalY=Math.round(Math.min(box.y+box.h*.72,H*.86));tag.style.top=`calc(50% + ${Math.round(servSize*.85)}px)`;head.style.transform=`translateY(${Math.round(finalY-H/2)}px)`;}
-/* Services / Designs sit either side of the head; on tall screens (phones) the head fills the width,
-   so they sit side by side below it instead */
-/* Services / Designs sit either side of the head, centred in the open space and clear of the face;
-   on tall screens (phones) the head fills the width, so they sit above it, under the tagline */
-let doorGeo=null,tallDoorY=0;
-// phone-sized icon + word, and the height of that block (icon, gap, word)
-function tallDoorMetrics(){const iconW=Math.min(80,W*.19),fontPx=Math.min(24,W*.062);return{iconW,fontPx,h:iconW*48/60+fontPx*.55+fontPx*1.1};}
-function placeDoors(){
-  const tall=H>W*1.02;document.body.classList.toggle("tall",tall);
-  let iconW,fontPx,cs,cd,y;
-  // phones: in the open space between the tagline and the top of the hair (over the portrait they'd be lost)
-  if(tall){const m=tallDoorMetrics();iconW=m.iconW;fontPx=m.fontPx;y=tallDoorY;cs=W*.27;cd=W*.73;}
-  else{
-    const hx=box.x+box.w*.489,half=box.w*.165,gap=Math.max(48,W*.04);
-    const leftSpace=hx-half,rightSpace=W-(hx+half),room=Math.min(leftSpace,rightSpace)-gap-Math.max(24,W*.02);
-    fontPx=Math.max(22,Math.min(64,room/6.6));iconW=Math.min(150,Math.max(84,fontPx*2.3));
-    y=box.y+box.h*.56;cs=(leftSpace-gap)/2;cd=hx+half+gap+(rightSpace-gap)/2;}
-  const iconH=iconW*48/60,wordGap=fontPx*.55,boxW=Math.max(iconW,fontPx*6.4),boxH=iconH+wordGap+fontPx*1.1;
-  doorGeo={iconW,iconH,fontPx,wordGap,tall,doors:[{id:"doorS",x:cs,y,word:"SERVICES",icon:"window"},{id:"doorD",x:cd,y,word:"DESIGNS",icon:"book"}]};
-  for(const d of doorGeo.doors){const el=$(d.id);el.style.setProperty("--dx",Math.round(d.x)+"px");el.style.setProperty("--dy",Math.round(d.y)+"px");
-    el.style.setProperty("--dw",Math.round(boxW+24)+"px");el.style.setProperty("--dh",Math.round(boxH+24)+"px");}
-  if(window.__fxBuild)window.__fxBuild();
-}
+    finalY=Math.round(navB+Math.max(12,(hair-navB-blockH)/2)+servSize*.5);}
+  // wide screens: across the chest, and always clear of the footer line on short ones
+  else finalY=Math.round(Math.min(box.y+box.h*.72,H*.86,H-servSize*.85-tag.offsetHeight-46));tag.style.top=`calc(50% + ${Math.round(servSize*.85)}px)`;head.style.transform=`translateY(${Math.round(finalY-H/2)}px)`;}
 function finalState(){rowName.style.visibility="hidden";SHOW_N();SHOW_S();slash.style.opacity=1;slashAt(sv.gx,0,0,servSize*REST);}
 async function settle(){
   if(swarmT0<0)swarmT0=performance.now();$("grain").classList.add("on");$("vig").classList.add("on");
@@ -645,7 +605,7 @@ function onMe(x,y){if(!img||!ready||openSheet)return false;
   if(!hitMask){const o=document.createElement("canvas");o.width=192;o.height=108;const c=o.getContext("2d",{willReadFrequently:true});c.drawImage(img,0,0,192,108);hitMask=c.getImageData(0,0,192,108).data;}
   const u=(x-box.x)/box.w,v=(y-box.y)/box.h;if(u<0||u>=1||v<0||v>=1)return false;
   return hitMask[((v*108|0)*192+(u*192|0))*4+3]>128;}
-const free=t=>!t.closest("a,button,input,select,textarea,label,nav,.sheet,.door,.below");
+const free=t=>!t.closest("a,button,input,select,textarea,label,nav,.sheet,.below");
 addEventListener("pointermove",e=>{document.body.classList.toggle("on-me",free(e.target)&&onMe(e.clientX,e.clientY));},{passive:true});
 addEventListener("click",e=>{if(free(e.target)&&onMe(e.clientX,e.clientY))openPanel("contact");});
 function openPanel(id){const s=$(id);if(!s)return;if(openSheet&&openSheet!==s)openSheet.classList.remove("open");
@@ -685,102 +645,13 @@ if(location.hash==="#about"||location.hash==="#contact")setTimeout(()=>openPanel
 
 
 
-/* ================= Services / Designs: particle icons ================= */
-/* Each icon is a cloud of dots on home points sampled from its outline. Hovering an icon makes extra dots
-   stream out of it and assemble into its word in Cinzel below; leaving sends them back in. The dots dodge
-   the cursor and scatter with scrolling, like the portrait. Touch screens have no hover: words stay formed. */
-(()=>{
-  const cv=$("fx"),cx=cv.getContext("2d");
-  const ICON={
-    book:[["M32 48 C24 44.5 14 44.5 6 48 V18 C14 14.5 24 14.5 32 18 C40 14.5 50 14.5 58 18 V48 C50 44.5 40 44.5 32 48 Z",3],["M32 18 V48",2.2],["M32 18 C37 15.8 42 15.6 46 16.4 V44.6 C42 43.8 37 44 32 46 Z",2.2]],
-    window:[["M8 10 H56 A3 3 0 0 1 59 13 V45 A3 3 0 0 1 56 48 H8 A3 3 0 0 1 5 45 V13 A3 3 0 0 1 8 10 Z",3],["M5 20 H59",2.2],["M12 15 h.1",3.4],["M18 15 h.1",3.4],["M24 15 h.1",3.4],["M14 29 H40",3],["M14 36 H50",3],["M14 43 H32",3]]};
-  const groups=[],hovered=[false,false],touch=matchMedia("(hover:none)").matches,t0=performance.now();
-  let mx=-1e4,my=-1e4,DPRf=1,fade=0,launched=false,launchT=0;
-  // the lit pixels of a drawing, as points (step = spacing between dots)
-  function sample(w,h,paint,step){const o=document.createElement("canvas");o.width=Math.ceil(w);o.height=Math.ceil(h);const g=o.getContext("2d");paint(g);
-    const d=g.getImageData(0,0,o.width,o.height).data,pts=[];
-    for(let y=0;y<o.height;y+=step)for(let x=0;x<o.width;x+=step){const k=(Math.round(y)*o.width+Math.round(x))*4;if(d[k+3]>110)pts.push(x+(Math.random()-.5)*.8,y+(Math.random()-.5)*.8,d[k+3]/255);}
-    return pts;}
-  function build(){
-    return; /* the icons are retired: the doors are plain word buttons now */
-    if(!doorGeo)return;const G=doorGeo;DPRf=Math.min(devicePixelRatio||1,2);
-    cv.width=Math.round(W*DPRf);cv.height=Math.round(H*DPRf);groups.length=0;
-    const step=G.tall?1.6:1.8;
-    for(const d of G.doors){
-      const iw=G.iconW,ih=G.iconH,sc=iw/60,fs=G.fontPx;
-      const icon=sample(iw+8,ih+8,g=>{g.translate(4-2*sc,4-10*sc);g.scale(sc,sc);g.strokeStyle="#fff";g.lineJoin=g.lineCap="round";
-        for(const [path,lw] of ICON[d.icon]){g.lineWidth=lw;g.stroke(new Path2D(path));}},step);
-      const ww=fs*6.6,wh=fs*1.35;
-      const word=sample(ww,wh,g=>{g.font="400 "+fs+"px Cinzel, Georgia, serif";g.letterSpacing=(fs*.08)+"px";g.fillStyle="#fff";g.textAlign="center";g.textBaseline="middle";g.fillText(d.word,ww/2,wh/2);},Math.max(1.2,step*.85));
-      const ix=d.x-(iw+8)/2,iy=d.y-(ih+G.wordGap+fs)/2-4,wx=d.x-ww/2,wy=iy+ih+8+G.wordGap-wh*.15;
-      const n=icon.length/3,m=word.length/3;
-      const P={n,m,hx:new Float32Array(n),hy:new Float32Array(n),x:new Float32Array(n),y:new Float32Array(n),vx:new Float32Array(n),vy:new Float32Array(n),c:new Float32Array(n),ph:new Float32Array(n),
-        wx:new Float32Array(m),wy:new Float32Array(m),ox:new Uint16Array(m),t:new Float32Array(m),r:new Float32Array(m),wc:new Float32Array(m),
-        sx:new Float32Array(n),sy:new Float32Array(n),cx:new Float32Array(n),cy:new Float32Array(n),dl:new Float32Array(n),du:new Float32Array(n),landed:false};
-      // each dot comes in from off the nearest side of the screen, arcs over and lands on its place in the icon
-      const fromL=d.x<W/2;
-      for(let i=0;i<n;i++){P.hx[i]=ix+icon[i*3];P.hy[i]=iy+icon[i*3+1];P.c[i]=.55+.45*icon[i*3+2];P.ph[i]=Math.random()*6.283;
-        P.sx[i]=fromL?-20-Math.random()*W*.25:W+20+Math.random()*W*.25;P.sy[i]=H*(.1+Math.random()*.8);
-        P.cx[i]=(P.sx[i]+P.hx[i])/2+(Math.random()-.5)*W*.08;P.cy[i]=(P.sy[i]+P.hy[i])/2+(Math.random()-.5)*H*.4;
-        P.dl[i]=Math.random()*.55;P.du[i]=.85+Math.random()*.5;
-        if(launched){P.x[i]=P.hx[i];P.y[i]=P.hy[i];}else{P.x[i]=P.sx[i];P.y[i]=P.sy[i];}}
-      P.landed=launched;
-      for(let j=0;j<m;j++){P.wx[j]=wx+word[j*3];P.wy[j]=wy+word[j*3+1];P.ox[j]=Math.random()*n|0;P.r[j]=.035+Math.random()*.05;P.wc[j]=.6+.4*word[j*3+2];P.t[j]=touch&&launched?1:0;}
-      groups.push(P);}
-  }
-  window.__fxBuild=build;build();
-  for(const [i,id] of [[0,"doorS"],[1,"doorD"]]){const el=$(id);
-    const on=()=>{hovered[i]=true;},off=()=>{hovered[i]=false;};
-    el.addEventListener("pointerenter",on);el.addEventListener("pointerleave",off);el.addEventListener("focus",on);el.addEventListener("blur",off);}
-  addEventListener("pointermove",e=>{mx=e.clientX;my=e.clientY;},{passive:true});
-  document.addEventListener("pointerleave",()=>{mx=my=-1e4;});
-  function draw(now){
-    requestAnimationFrame(draw);
-    if(!running||!groups.length)return;
-    cx.setTransform(DPRf,0,0,DPRf,0,0);cx.clearRect(0,0,W,H);
-    if(!document.body.classList.contains("ready")){fade=0;return;}
-    if(!launched&&!launchT)launchT=now;   // the wipe is done: the icons fly in
-    fade=Math.min(1,fade+.06);
-    const T=(now-t0)/1000,e=energy,R=58,S=1.6,L0=(now-launchT)/1000;
-    groups.forEach((P,gi)=>{
-      if(!P.landed){
-        // in flight: along a curve from the face to the icon, easing out; then the usual behaviour
-        let done=0;
-        for(let i=0;i<P.n;i++){const q=(L0-P.dl[i])/P.du[i];
-          if(q<=0){continue;}
-          if(q>=1){done++;P.x[i]=P.hx[i];P.y[i]=P.hy[i];}
-          else{const k=1-Math.pow(1-q,3),u=1-k;P.x[i]=u*u*P.sx[i]+2*u*k*P.cx[i]+k*k*P.hx[i];P.y[i]=u*u*P.sy[i]+2*u*k*P.cy[i]+k*k*P.hy[i];}
-          const L=Math.round(255*P.c[i]*.86);cx.fillStyle="rgba("+L+","+L+","+(L+6)+","+Math.min(1,q*3)+")";cx.fillRect(P.x[i],P.y[i],q<.85?1.2:S,q<.85?1.2:S);}
-        if(done===P.n){P.landed=true;if(groups.every(g=>g.landed))launched=true;}
-        return;}
-      const want=touch||hovered[gi]?1:0;
-      // icon dots: spring home with a gentle shimmer, dodge the cursor, scatter with scrolling
-      for(let i=0;i<P.n;i++){
-        let tx=P.hx[i]+Math.sin(T*1.3+P.ph[i])*.7,ty=P.hy[i]+Math.cos(T*1.1+P.ph[i])*.7;
-        if(e>.002){tx+=Math.cos(P.ph[i]*7)*e*26;ty+=Math.sin(P.ph[i]*5)*e*26-e*12;}
-        const dx=P.x[i]-mx,dy=P.y[i]-my,d2=dx*dx+dy*dy;
-        if(d2<R*R&&!want){const d=Math.sqrt(d2)||1,f=(1-d/R)*2.4;P.vx[i]+=dx/d*f;P.vy[i]+=dy/d*f;}
-        P.vx[i]=(P.vx[i]+(tx-P.x[i])*.08)*.82;P.vy[i]=(P.vy[i]+(ty-P.y[i])*.08)*.82;P.x[i]+=P.vx[i];P.y[i]+=P.vy[i];
-        const L=Math.round(255*P.c[i]*(want?1:.86));cx.fillStyle="rgba("+L+","+L+","+(L+6)+","+fade+")";cx.fillRect(P.x[i],P.y[i],S,S);}
-      // word dots: born at a random icon dot, they fly out (arcing up) into the word, and back
-      for(let j=0;j<P.m;j++){
-        const t=P.t[j]+=(want-P.t[j])*(want?P.r[j]:P.r[j]*1.6);
-        if(t<.01)continue;
-        const k=t*t*(3-2*t),o=P.ox[j],sx=P.x[o],sy=P.y[o];
-        const x=sx+(P.wx[j]-sx)*k+Math.sin(T*1.7+j)*.4*(1-k),y=sy+(P.wy[j]-sy)*k-Math.sin(k*3.1416)*14;
-        const L=Math.round(255*P.wc[j]);cx.fillStyle="rgba("+L+","+L+","+(L+6)+","+(Math.min(1,t*1.4)*fade)+")";cx.fillRect(x,y,1.3,1.3);}
-    });
-  }
-  requestAnimationFrame(draw);
-})();
-
 /* ================= boot ================= */
 function makeGrain(){const c=document.createElement("canvas");c.width=c.height=160;const g=c.getContext("2d"),im=g.createImageData(160,160);
   for(let i=0;i<im.data.length;i+=4){const v=Math.random()*255;im.data[i]=im.data[i+1]=im.data[i+2]=v;im.data[i+3]=255;}g.putImageData(im,0,0);
   $("grain").style.backgroundImage=`url(${c.toDataURL()})`;}
 let introDone=false;
 function resize(){W=innerWidth;H=innerHeight;DPR=Math.min(devicePixelRatio||1,2);gcv.width=W*DPR|0;gcv.height=H*DPR|0;
-  layout();fit();placeHeadline();placeDoors();
+  layout();fit();placeHeadline();
   if(introDone){finalState();setLight(1,lightY(),40,46);}
   // a resize mid-swarm (e.g. a phone's address bar) restarts the swarm instead of snapping it in
   if(img&&swarmT0>=0){const done=sT>3.6;buildParticles(done);if(!done)swarmT0=performance.now();}}
